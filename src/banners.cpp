@@ -183,6 +183,80 @@ public:
     }
 };
 
+/* ---------- Wagons (train) ---------- */
+class Waggons : public BannerKind {
+    static constexpr uint32_t body[] = {0xFF3D7FC4, 0xFFE5534B, 0xFF2FA39B, 0xFFEC7A3C, 0xFF7D62B3};
+
+public:
+    const char *name() const override { return "Wagons"; }
+    // The saying is spread over the wagons at word boundaries; one wagon holds about six banner heights of text.
+    Layout layout(Gfx &g, const QString &text, float bh, float s, const std::vector<const Figure *> &, const Rnd &,
+                  const Figure &) const override {
+        Layout L;
+        L.text = text;
+        L.size = bh * 0.58f;
+        const float max = bh * 6.5f;
+        QString cur;
+        for (const QString &w : text.split(' ', Qt::SkipEmptyParts)) {
+            const QString cand = cur.isEmpty() ? w : cur + ' ' + w;
+            if (!cur.isEmpty() && g.measure(cand, L.size) > max) {
+                L.parts.push_back(cur);
+                cur = w;
+            } else {
+                cur = cand;
+            }
+        }
+        if (!cur.isEmpty() || L.parts.empty()) L.parts.push_back(cur);
+        float sum = 0;
+        for (const QString &p : L.parts) {
+            L.wagW.push_back(std::max(bh * 2.6f, g.measure(p, L.size) + bh * 1.3f));
+            sum += L.wagW.back();
+        }
+        L.sp = bh * 0.3f + 7 * s;
+        L.bar = bh * 0.3f + 8 * s;
+        L.board = sum + L.sp * float(L.parts.size() - 1);
+        L.len = L.bar + L.board + 4 * s;
+        return L;
+    }
+    // Above: the wagon roofs or the engine's smoke, whichever reaches higher.
+    std::array<float, 2> extent(const Figure &fig, float s, float bh) const override {
+        return {std::max(std::max(fig.top, 94.0f) * s, 27 * s + bh * 1.35f), 2.0f};
+    }
+    void draw(Gfx &g, const Layout &L, float ax, float ay, int d, float, float bh, float s, float ground,
+              float dist) const override {
+        const float front = ax - d * L.bar;
+        const float x0 = std::min(front, front - d * L.board);
+        const float r = 6.5f * s, chH = 5 * s, bH = bh * 1.3f + 4 * s, pad = bh * 0.16f, cplY = ground - 14.5f * s;
+        g.limb({ax, ay, front, cplY}, 2.6f * s, C::dgray);
+        const int n = int(L.parts.size()), tailI = d > 0 ? 0 : n - 1;
+        float x = x0, tailY = 0;
+        for (int i = 0; i < n; i++) {
+            const float w = L.wagW[i];
+            const float chTop = ground - 17 * s + S(dist * 0.07f + i * 1.9f) * 0.6f * s, bTop = chTop - bH;
+            if (i < n - 1) g.limb({x + w - 1, cplY, x + w + L.sp + 1, cplY}, 2.4f * s, C::dgray);
+            const std::vector<float> wheels = w > r * 11
+                ? std::vector<float>{x + r * 1.7f, x + r * 4, x + w - r * 4, x + w - r * 1.7f}
+                : std::vector<float>{x + w * 0.27f, x + w * 0.73f};
+            const float a = dist / r;
+            for (float wx : wheels) {
+                g.circ(wx, ground - r, r, C::dgray);
+                g.circ(wx, ground - r, r * 0.45f, C::gray);
+                g.circ(wx + Co(a) * r * 0.28f, ground - r + S(a) * r * 0.28f, r * 0.12f, C::dgray, NL);
+            }
+            g.rect(x, chTop, w, chH, C::dark, D, 2);
+            const uint32_t col = body[i % 5];
+            g.rect(x, bTop, w, bH, col, O{.neon = col}, 3 * s);
+            g.rect(x + pad, bTop + pad, w - 2 * pad, bH - 2 * pad, CLOTH, NL, 2);
+            g.rect(x - 2 * s, bTop - 4 * s, w + 4 * s, 5 * s, C::dgray, D, 2 * s);
+            g.text(L.parts[i], x + w / 2, bTop + bH / 2, L.size, 0xFF1F2A44, 0, FontRole::Default, 0xFF5FF2FF);
+            if (i == tailI) tailY = chTop;
+            x += w + L.sp;
+        }
+        const float tail = d > 0 ? x0 : x0 + L.board;
+        g.circ(tail + d * 3.5f * s, tailY - 5 * s, 2.6f * s, C::red, O{.neon = 0xFFFF4F7A});
+    }
+};
+
 /* ---------- Bunting (animals) ---------- */
 constexpr uint32_t PEN[] = {0xFFE5534B, 0xFFF6C344, 0xFF3D7FC4, 0xFF4F9D5D, 0xFFF59AB0, 0xFF7D62B3};
 constexpr uint32_t PEN_FG[] = {0xFFFFFFFF, 0xFF2A2235, 0xFFFFFFFF, 0xFFFFFFFF, 0xFF2A2235, 0xFFFFFFFF};
@@ -428,6 +502,7 @@ public:
 namespace Banners {
 const BannerKind &schlepp() { static const Schlepp k; return k; }
 const BannerKind &anhaenger() { static const Anhaenger k; return k; }
+const BannerKind &waggons() { static const Waggons k; return k; }
 const BannerKind &wimpel() { static const Wimpel k; return k; }
 const BannerKind &transparent() { static const Transparent k; return k; }
 const BannerKind &banderole() { static const Banderole k; return k; }
@@ -435,7 +510,7 @@ const BannerKind &banderole() { static const Banderole k; return k; }
 
 const BannerKind &BannerKind::of(const Figure &f) {
     switch (f.cat) {
-    case Cat::Vehicle: return f.air ? Banners::schlepp() : Banners::anhaenger();
+    case Cat::Vehicle: return f.air ? Banners::schlepp() : f.id == QLatin1String("zug") ? Banners::waggons() : Banners::anhaenger();
     case Cat::Animal: return Banners::wimpel();
     case Cat::Person: return Banners::transparent();
     case Cat::Angel: return Banners::banderole();

@@ -1,4 +1,4 @@
-// The eleven figures, ported from the Android app's gfx/Figure.kt and
+// The twelve figures, ported from the Android app's gfx/Figure.kt and
 // gfx/Figures2.kt. A figure faces right. Origin: fliers at the body centre,
 // walkers on the ground.
 #pragma once

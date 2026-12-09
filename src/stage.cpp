@@ -24,7 +24,7 @@ Train Stage::makeTrain(const Figure &fig, const QString &text, Style style, floa
     const float P = std::max(2.0f, std::floor(bh * 0.6f / 8.0f + 0.5f));
     if (style == Style::Pixel) {
         const float fac = &kind == &Banners::wimpel()      ? 0.44f
-                        : &kind == &Banners::anhaenger()   ? 0.58f
+                        : &kind == &Banners::anhaenger() || &kind == &Banners::waggons() ? 0.58f
                         : &kind == &Banners::transparent() ? 0.56f
                                                            : 0.6f;
         bh = std::max(bh, 8 * P / fac + 2);

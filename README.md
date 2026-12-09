@@ -1,8 +1,8 @@
 # Spruchband for Omarchy
 
 Every few minutes a figure pulls a saying across your screens: a biplane with
-a tow banner, a stork with bunting, a group of walkers with a placard, an angel
-with a scroll. With an external monitor attached, it flies from one screen
+a tow banner, a steam train with the words on its wagons, a stork with bunting, a group
+of walkers with a placard, an angel with a scroll. With an external monitor attached, it flies from one screen
 across to the other.
 
 The plugin adds a little plane to the bar:

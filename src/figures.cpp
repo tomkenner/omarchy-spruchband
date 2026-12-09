@@ -133,6 +133,71 @@ public:
     }
 };
 
+// Smoke of a steam engine: puffs rise from the chimney at (x, y), fall behind and fade.
+void steamPuffs(Gfx &g, float t, float x, float y, int n = 4) {
+    static const O alpha[6] = {{.alpha = 0.9f}, {.alpha = 0.77f}, {.alpha = 0.64f},
+                               {.alpha = 0.51f}, {.alpha = 0.38f}, {.alpha = 0.25f}};
+    for (int i = n - 1; i >= 0; i--) {
+        float age = t * 1.4f + float(i) / n;
+        age -= std::floor(age);
+        const float px = x - age * 34 + S(t * 3 + i) * 1.5f;
+        const float py = y - 4 - age * 20;
+        const float r = 3.5f + age * 7.5f;
+        g.circ(px, py, r, 0xFFF1F3F6, alpha[std::clamp(int(age * 6), 0, 5)]);
+    }
+}
+
+class Zug : public Figure {
+    const Pts catcher{44, -20, 54, -2, 44, -2};
+    const Pts capS = Geo::blob({-33.5f, -48, -33, -53, -26, -54.5f, -22, -51, -27, -50});
+    const Pts roof{-49, -62, -9, -62, -11, -57, -47, -57};
+    const Pts band1{4, -44, 4, -23}, band2{22, -44, 22, -23};
+
+public:
+    Zug() : Figure("zug", "Steam train", Cat::Vehicle, false, 54, 53, 62, 0, -53, -18.5f, 1, 1, "🚂") {
+        emojiTowX = -0.47f;
+        emojiTowY = 0.3f;
+    }
+    void bob(const St &st, float out[2]) const override {
+        out[0] = -std::abs(S(st.dist * 0.06f)) * 0.5f;
+        out[1] = 0;
+    }
+    void draw(Gfx &g, const St &st) const override {
+        const float a = st.dist / 10;
+        steamPuffs(g, st.t, 30, -58);
+        // Boiler, chimney, dome
+        g.rect(25, -58, 10, 17, C::dgray, D, 1.5f);
+        g.rect(22.5f, -61, 15, 5, C::dgray, D, 2);
+        g.rect(-12, -44, 54, 21, C::green, D, 9);
+        g.limb(band1, 1.4f, C::gold, MINOR);
+        g.limb(band2, 1.4f, C::gold, MINOR);
+        g.ell(10, -44, 6.5f, 4.5f, C::gold);
+        g.rect(38, -45, 8, 24, C::dgray, D, 3);
+        g.circ(44, -33, 3, C::yellow);
+        // Cab with the driver
+        g.rect(-46, -57, 34, 34, C::red);
+        g.rect(-39, -51, 15, 12, C::lblue, D, 2);
+        g.circ(-28, -45, 5, C::skin);
+        g.fill(capS, C::blue);
+        g.fill(roof, C::dgray);
+        // Frame, buffer, cowcatcher
+        g.rect(-50, -25, 98, 6, C::dark, D, 2);
+        g.rect(-53, -21, 5, 5, C::dgray, D, 1.5f);
+        g.fill(catcher, C::red2);
+        g.rect(12, -22, 14, 9, C::gray2, D, 2);
+        // Wheels and coupling rod
+        for (float x : {-30.0f, -6.0f}) {
+            g.circ(x, -11, 11, C::red2);
+            g.circ(x, -11, 5, C::dgray);
+        }
+        g.circ(34, -7, 7, C::red2);
+        g.circ(34, -7, 3, C::dgray);
+        const float cx = Co(a) * 6, cy = S(a) * 6;
+        g.limb({-30 + cx, -11 + cy, -6 + cx, -11 + cy}, 2.6f, C::silver, SMOOTH);
+        g.limb({-6 + cx, -11 + cy, 14 + Co(a) * 2, -17.5f}, 2.4f, C::silver, SMOOTH);
+    }
+};
+
 /* ======================= ANIMALS ======================= */
 void storkWing(Gfx &g, float f0, uint32_t col, uint32_t tip) {
     const float ty = -4 - 30 * f0, tx = -14 + 4 * std::abs(f0);
@@ -415,6 +480,7 @@ const std::vector<const Figure *> &all() {
     static const Flugzeug flugzeug;
     static const Zeppelin zeppelin;
     static const Auto car;
+    static const Zug zug;
     static const Storch storch;
     static const Hummel hummel;
     static const Dackel dackel;
@@ -423,8 +489,8 @@ const std::vector<const Figure *> &all() {
     static const Person child("kind", "Child", "🧒", 0xFFF2C14A, 0xFF4A7FB8, 0xFF8A5A2B, "cap", 0xFF3D7FC4, 0.74f);
     static const Putto putto;
     static const Erzengel erzengel;
-    static const std::vector<const Figure *> list = {&flugzeug, &zeppelin, &car,  &storch, &hummel,  &dackel,
-                                                     &walker,   &hiker,    &child, &putto, &erzengel};
+    static const std::vector<const Figure *> list = {&flugzeug, &zeppelin, &car,   &zug,   &storch,  &hummel,
+                                                     &dackel,   &walker,   &hiker, &child, &putto,   &erzengel};
     return list;
 }
 

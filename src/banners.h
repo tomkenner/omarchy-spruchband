@@ -1,4 +1,4 @@
-// The five banner kinds, ported from the Android app's gfx/Banners.kt. The
+// The six banner kinds, ported from the Android app's gfx/Banners.kt. The
 // kind follows the figure's category.
 #pragma once
 
@@ -22,6 +22,8 @@ struct Layout {
     int n = 0;
     float sp = 0;
     std::vector<const Figure *> carriers;
+    std::vector<QString> parts;
+    std::vector<float> wagW;
 };
 
 using Rnd = std::function<float()>;
@@ -51,6 +53,7 @@ public:
 namespace Banners {
 const BannerKind &schlepp();
 const BannerKind &anhaenger();
+const BannerKind &waggons();
 const BannerKind &wimpel();
 const BannerKind &transparent();
 const BannerKind &banderole();

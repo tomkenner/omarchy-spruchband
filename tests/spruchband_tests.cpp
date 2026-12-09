@@ -161,6 +161,45 @@ private slots:
         QCOMPARE(Settings(path).direction(), -1);
     }
 
+    // A figure added in an update starts ticked once, even where a choice is stored, and stays
+    // unticked after the user unticks it. Nobody who unticked everything gets it back.
+    void newFiguresAreTickedOnce() {
+        const QString path = m_dir.path() + "/f.conf";
+        write(path, "[General]\nfigures=flugzeug, storch\n");
+        QCOMPARE(Settings(path).figures(), QStringList({"flugzeug", "storch", "zug"}));
+        Settings(path).setFigures({"flugzeug"});
+        QCOMPARE(Settings(path).figures(), QStringList({"flugzeug"}));
+
+        const QString none = m_dir.path() + "/n.conf";
+        {
+            QSettings old(none, QSettings::IniFormat); // as 1.0.2 stored "nothing ticked"
+            old.setValue("figures", QStringList{QString()});
+        }
+        QVERIFY(Settings(none).figures().isEmpty());
+
+        const QString fresh = m_dir.path() + "/fresh.conf";
+        write(fresh, "[General]\n");
+        QCOMPARE(Settings(fresh).figures().size(), int(Figures::all().size()));
+    }
+
+    // The train spreads a saying over its wagons at word boundaries, in reading order.
+    void trainSpreadsTheSayingOverWagons() {
+        const Figure *zug = Figures::byId("zug");
+        QVERIFY(zug);
+        QCOMPARE(&BannerKind::of(*zug), &Banners::waggons());
+        QCOMPARE(&BannerKind::of(*Figures::byId("auto")), &Banners::anhaenger());
+        Stage stage(1);
+        const QString text = "Trink ein Glas Wasser und geh kurz an die frische Luft!";
+        for (int d : {1, -1}) {
+            Train tr = stage.makeTrain(*zug, text, Style::Cartoon, 88, 36, 220, d, 1200, {});
+            QVERIFY(tr.L.parts.size() > 1);
+            QCOMPARE(tr.L.parts.size(), tr.L.wagW.size());
+            QCOMPARE(QStringList(tr.L.parts.begin(), tr.L.parts.end()).join(' '), text);
+        }
+        Train one = stage.makeTrain(*zug, "Hallo", Style::Cartoon, 88, 36, 220, -1, 1200, {});
+        QCOMPARE(one.L.parts.size(), size_t(1));
+    }
+
     void settingsStayInRange() {
         const QString path = m_dir.path() + "/r.conf";
         write(path, "[General]\nsize=100000\nband=-5\nspeed=0\ndir=7\nquietFrom=99\n");

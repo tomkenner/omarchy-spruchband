@@ -16,7 +16,23 @@ QString Settings::defaultPath() {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/spruchband.conf";
 }
 
-Settings::Settings(const QString &path) : m_s(path, QSettings::IniFormat) {}
+Settings::Settings(const QString &path) : m_s(path, QSettings::IniFormat) {
+    // New figures (from 1.0.3 the train) start ticked once, even where a choice is stored already.
+    // Whoever unticked every figure gets none added.
+    static const QStringList upTo102 = {"flugzeug", "zeppelin", "auto", "storch", "hummel", "dackel",
+                                        "spaziergaengerin", "wanderer", "kind", "putto", "erzengel"};
+    QStringList ids;
+    for (const Figure *f : Figures::all()) ids << f->id;
+    const bool known = m_s.contains("figuresSeen");
+    const QStringList seen = known ? list("figuresSeen", {}) : upTo102;
+    QStringList fresh;
+    for (const QString &id : ids)
+        if (!seen.contains(id)) fresh << id;
+    if (known && fresh.isEmpty()) return;
+    const QStringList stored = list("figures", {});
+    if (!stored.isEmpty() && !fresh.isEmpty()) m_s.setValue("figures", stored + fresh);
+    set("figuresSeen", ids);
+}
 
 void Settings::set(const QString &key, const QVariant &v) {
     m_s.setValue(key, v);
